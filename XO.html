@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>X and 0</title>
+<style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:linear-gradient(135deg,#42275a,#734b6d);min-height:100vh;color:#fff;text-align:center;padding:20px}
+select,button{padding:10px;font-size:16px;border-radius:8px;border:0;margin:4px}
+#board{display:grid;grid-template-columns:repeat(3,90px);gap:8px;justify-content:center;margin:16px 0}
+.c{width:90px;height:90px;background:#fff;color:#42275a;font-size:44px;font-weight:bold;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.x{color:#e53935}.o{color:#1e88e5}
+#msg{font-size:20px;min-height:28px}
+.score{display:flex;justify-content:center;gap:20px;margin-top:10px}
+.score div{background:rgba(255,255,255,.15);padding:10px 16px;border-radius:10px}
+</style></head><body>
+<h1>X and 0</h1>
+<select id="mode" onchange="reset()">
+<option value="2p">Two players</option>
+<option value="easy">Vs computer, easy</option>
+<option value="hard">Vs computer, hard</option>
+</select>
+<div id="msg"></div>
+<div id="board"></div>
+<button onclick="reset()">New game</button>
+<button onclick="clearScore()">Reset score</button>
+<div class="score"><div>X: <span id="sx">0</span></div><div>0: <span id="so">0</span></div><div>Draws: <span id="sd">0</span></div></div>
+<script>
+var L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+var b,turn,over,sc=JSON.parse(localStorage.getItem('xoScore')||'{"X":0,"O":0,"D":0}');
+function win(b){for(var l of L){if(b[l[0]]&&b[l[0]]==b[l[1]]&&b[l[0]]==b[l[2]])return b[l[0]];}return b.includes('')?null:'D';}
+function draw(){var h='';b.forEach(function(v,i){h+='<div class="c '+(v=='X'?'x':'o')+'" onclick="play('+i+')">'+(v=='O'?'0':v)+'</div>';});
+document.getElementById('board').innerHTML=h;
+sx.textContent=sc.X;so.textContent=sc.O;sd.textContent=sc.D;}
+function reset(){b=Array(9).fill('');turn='X';over=false;msg.textContent="X's turn";draw();}
+function play(i){if(over||b[i])return;
+if(mode.value!='2p'&&turn=='O')return;
+move(i);
+if(!over&&mode.value!='2p')setTimeout(cpu,350);}
+function move(i){b[i]=turn;var w=win(b);draw();
+if(w){over=true;sc[w=='D'?'D':w=='X'?'X':'O']++;localStorage.setItem('xoScore',JSON.stringify(sc));
+msg.textContent=w=='D'?"It's a draw":(w=='O'?'0':'X')+' wins!';draw();return;}
+turn=turn=='X'?'O':'X';msg.textContent=(turn=='O'?'0':'X')+"'s turn";}
+function mm(bd,t){var w=win(bd);if(w=='O')return 1;if(w=='X')return -1;if(w=='D')return 0;
+var best=t=='O'?-2:2;for(var i=0;i<9;i++){if(!bd[i]){bd[i]=t;var s=mm(bd,t=='O'?'X':'O');bd[i]='';
+if(t=='O'?s>best:s<best)best=s;}}return best;}
+function cpu(){var e=[];b.forEach(function(v,i){if(!v)e.push(i);});if(!e.length||over)return;
+var pick;if(mode.value=='easy'){pick=e[Math.floor(Math.random()*e.length)];}
+else{var bs=-2;e.forEach(function(i){b[i]='O';var s=mm(b,'X');b[i]='';if(s>bs){bs=s;pick=i;}});}
+move(pick);}
+function clearScore(){sc={X:0,O:0,D:0};localStorage.setItem('xoScore',JSON.stringify(sc));draw();}
+var msg=document.getElementById('msg'),mode=document.getElementById('mode'),sx=document.getElementById('sx'),so=document.getElementById('so'),sd=document.getElementById('sd');
+reset();
+</script></body></html>
